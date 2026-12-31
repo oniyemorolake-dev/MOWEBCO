@@ -1,11 +1,42 @@
-﻿function toggleNav() {
-    document.getElementById('navLinks').classList.toggle('open');
+function toggleNav(force) {
+    const isOpen = document.getElementById('navLinks').classList.toggle('open', force);
+    document.getElementById('hamburger').setAttribute('aria-expanded', String(isOpen));
   }
+
+  document.querySelectorAll('#navLinks a').forEach((link) => link.addEventListener('click', () => toggleNav(false)));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.getElementById('navLinks').classList.contains('open')) {
+      toggleNav(false);
+      document.getElementById('hamburger').focus();
+    }
+  });
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-  }, { threshold: 0.1 });
+  }, { rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // Hide the floating button beside the hero buttons, and over the enquiry section so it never covers the form
+  const floatingCta = document.getElementById('floatingCta');
+  if (floatingCta) {
+    const onScreen = new Set();
+    const ctaObserver = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
+      floatingCta.classList.toggle('is-hidden', onScreen.size > 0);
+    });
+    document.querySelectorAll('.hero-btns, #contact').forEach((el) => ctaObserver.observe(el));
+  }
+
+  // Open the optional project brief when someone follows a link to it
+  function openBriefFromHash() {
+    const brief = document.getElementById('start-project');
+    if (brief && window.location.hash === '#start-project') {
+      brief.open = true;
+      brief.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', openBriefFromHash);
+  openBriefFromHash();
 
   function trackEvent(eventName, payload = {}) {
     window.dataLayer = window.dataLayer || [];
@@ -67,11 +98,23 @@
   }
 
   bindAjaxForm({
+    formId: 'quickEnquiryForm',
+    buttonId: 'quickSubmitBtn',
+    statusId: 'quickFormStatus',
+    loadingText: 'Sending your message...',
+    successText: 'Thank you! Your message is on its way. I will reply within 24 hours. 🦋',
+    errorText: 'Something went wrong. Please try again or email me directly at mowebsiteco@gmail.com.',
+    successEvent: 'quick_enquiry_submit_success',
+    errorEvent: 'quick_enquiry_submit_error',
+    source: 'quick_enquiry_form'
+  });
+
+  bindAjaxForm({
     formId: 'projectRequirementsForm',
     buttonId: 'projectSubmitBtn',
     statusId: 'projectFormStatus',
-    loadingText: 'Sending your project requirements...',
-    successText: 'Thank you! Morolake will review your requirements and get back to you within 24 hours. 🦋',
+    loadingText: 'Sending your project brief...',
+    successText: 'Thank you! I will review your project brief and reply within 24 hours. 🦋',
     errorText: 'Something went wrong. Please try again or email me directly at mowebsiteco@gmail.com.',
     successEvent: 'project_requirements_submit_success',
     errorEvent: 'project_requirements_submit_error',
